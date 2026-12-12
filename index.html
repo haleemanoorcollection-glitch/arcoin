@@ -1,28 +1,53 @@
 <!DOCTYPE html>
 <html>
 <head>
+  <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>AR Coin</title>
+  <title>AR Coin Collector</title>
   <style>
-    body { margin: 0; overflow: hidden; }
+    body { margin: 0; overflow: hidden; background-color: #000; }
+    
+    /* UI Overlay */
     #score {
       position: fixed; top: 20px; left: 20px; z-index: 999;
       background: rgba(0,0,0,0.7); color: #FFD700;
       padding: 10px 22px; border-radius: 30px;
       font-family: sans-serif; font-size: 22px; font-weight: bold;
+      border: 1px solid rgba(255, 215, 0, 0.5);
+      pointer-events: none;
     }
     #hint {
       position: fixed; bottom: 30px; left: 50%; transform: translateX(-50%);
-      background: rgba(0,0,0,0.6); color: white; padding: 10px 20px;
+      background: rgba(0,0,0,0.7); color: white; padding: 10px 20px;
       border-radius: 30px; font-family: sans-serif; font-size: 14px; z-index: 999;
+      pointer-events: none; text-align: center; width: 80%;
+      transition: opacity 0.5s;
+    }
+    
+    /* Error Screen */
+    #error-screen {
+      display: none;
+      position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+      background: #fff; color: #d32f2f; z-index: 10000;
+      padding: 20px; box-sizing: border-box; font-family: sans-serif;
     }
   </style>
 </head>
 <body>
-  <div id="score">SCORE: <span id="val">0</span></div>
-  <div id="hint">Marker pe point karo aur coin ke paas jao</div>
 
-  <!-- YEH IMPORTMAP SABSE ZAROORI HAI -->
+  <!-- UI -->
+  <div id="score">SCORE: <span id="val">0</span></div>
+  <div id="hint">Card/Marker ko camera ke saamne dikhao</div>
+  
+  <!-- Error Screen agar kuch crash ho -->
+  <div id="error-screen">
+    <h2>⚠️ Error Aa Gaya</h2>
+    <p><b>Details:</b> <span id="err-msg"></span></p>
+    <p><b>Solution:</b> Check karo ki tumne Camera Permission "Allow" di hai ya nahi. Agar block hai toh URL ke bagal mein lock 🔒 icon pe click karke Allow karo.</p>
+    <button onclick="location.reload()" style="padding:10px 20px; margin-top:20px; background:#d32f2f; color:#fff; border:none; border-radius:5px; font-size:16px;">Refresh Karein</button>
+  </div>
+
+  <!-- Import Map for Three.js and MindAR -->
   <script type="importmap">
   {
     "imports": {
@@ -38,6 +63,7 @@
 
     const start = async () => {
       try {
+        // 1. Initialize MindAR
         const mindarThree = new MindARThree({
           container: document.body,
           imageTargetSrc: 'https://cdn.jsdelivr.net/gh/hiukim/mind-ar-js@1.2.5/examples/image-tracking/assets/card-example/card.mind',
@@ -45,14 +71,17 @@
 
         const { renderer, scene, camera } = mindarThree;
 
-        // Lights
+        // 2. Lights (Roshni)
         scene.add(new THREE.AmbientLight(0xffffff, 0.8));
         const dl = new THREE.DirectionalLight(0xffffff, 1.2);
         dl.position.set(1, 2, 1);
         scene.add(dl);
 
-        // Coin
-        const goldMat = new THREE.MeshStandardMaterial({ color: 0xffaa00, metalness: 0.9, roughness: 0.25 });
+        // 3. Procedural Gold Coin (Sikka banana)
+        const goldMat = new THREE.MeshStandardMaterial({ 
+            color: 0xffaa00, metalness: 0.9, roughness: 0.25 
+        });
+        
         const pts = [];
         const R = 0.5, T = 0.12, B = 0.05;
         pts.push(new THREE.Vector2(0, -T/2));
@@ -72,9 +101,11 @@
 
         const geo = new THREE.LatheGeometry(pts, 32);
         geo.rotateX(Math.PI / 2);
+        
         const coinGroup = new THREE.Group();
         coinGroup.add(new THREE.Mesh(geo, goldMat));
 
+        // Coin ka Kinara (Rim)
         const rim = new THREE.Mesh(
           new THREE.TorusGeometry(R*0.95, 0.02, 12, 48),
           new THREE.MeshStandardMaterial({ color: 0xffcc44, metalness: 1, roughness: 0.2 })
@@ -82,31 +113,38 @@
         rim.rotation.x = Math.PI/2;
         coinGroup.add(rim);
 
+        // Coin ki position aur size
         coinGroup.position.set(0, 0.2, 0.4);
         coinGroup.scale.set(0.8, 0.8, 0.8);
 
+        // Marker (Anchor) ke sath attach karna
         const anchor = mindarThree.addAnchor(0);
         anchor.group.add(coinGroup);
 
-        // Score & Collision
+        // 4. Score & Collision Logic
         let score = 0, collected = false, animating = false, prog = 0;
         const val = document.getElementById('val');
         const hint = document.getElementById('hint');
         const COIN_POS = new THREE.Vector3();
         const CAM_POS = new THREE.Vector3();
-        const THRESHOLD = 1.2;
+        
+        // COLLISION DISTANCE: Kitna paas aane pe coin collect hoga
+        const THRESHOLD = 1.2; 
 
+        // 5. Render Loop
         renderer.setAnimationLoop(() => {
           anchor.group.updateMatrixWorld(true);
           coinGroup.getWorldPosition(COIN_POS);
           camera.getWorldPosition(CAM_POS);
 
+          // Collision Check
           if (!collected && COIN_POS.distanceTo(CAM_POS) < THRESHOLD) {
             collected = true;
             animating = true;
             hint.style.opacity = 0;
           }
 
+          // Animation jab coin collect ho
           if (animating) {
             prog += 0.05;
             const s = Math.max(0, 1 - prog);
@@ -124,6 +162,7 @@
               val.textContent = score;
             }
           } else if (!collected) {
+            // Coin ghoomega aur upar neeche hilega
             coinGroup.rotation.y += 0.01;
             coinGroup.position.y = 0.2 + Math.sin(Date.now()*0.002) * 0.05;
           }
@@ -131,13 +170,18 @@
           renderer.render(scene, camera);
         });
 
+        // AR Start karna
         await mindarThree.start();
+
       } catch (e) {
+        // AGAR ERROR AAYE TOH SCREEN PE DIKHAO
         console.error(e);
-        alert("Error: " + e.message);
+        document.getElementById('error-screen').style.display = 'block';
+        document.getElementById('err-msg').innerText = e.message;
       }
     };
 
+    // Start function call
     start();
   </script>
 </body>
