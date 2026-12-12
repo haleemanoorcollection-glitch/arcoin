@@ -22,7 +22,7 @@
   <div id="score">SCORE: <span id="val">0</span></div>
   <div id="hint">Marker pe point karo aur coin ke paas jao</div>
 
-  <!-- ✅ Ye importmap MindAR + Three.js ko sahi se load karega -->
+  <!-- YEH IMPORTMAP SABSE ZAROORI HAI -->
   <script type="importmap">
   {
     "imports": {
@@ -38,7 +38,6 @@
 
     const start = async () => {
       try {
-        // 1. Initialize MindAR
         const mindarThree = new MindARThree({
           container: document.body,
           imageTargetSrc: 'https://cdn.jsdelivr.net/gh/hiukim/mind-ar-js@1.2.5/examples/image-tracking/assets/card-example/card.mind',
@@ -46,17 +45,14 @@
 
         const { renderer, scene, camera } = mindarThree;
 
-        // 2. Lighting
+        // Lights
         scene.add(new THREE.AmbientLight(0xffffff, 0.8));
         const dl = new THREE.DirectionalLight(0xffffff, 1.2);
         dl.position.set(1, 2, 1);
         scene.add(dl);
 
-        // 3. Procedural Gold Coin
-        const goldMat = new THREE.MeshStandardMaterial({
-          color: 0xffaa00, metalness: 0.9, roughness: 0.25,
-        });
-
+        // Coin
+        const goldMat = new THREE.MeshStandardMaterial({ color: 0xffaa00, metalness: 0.9, roughness: 0.25 });
         const pts = [];
         const R = 0.5, T = 0.12, B = 0.05;
         pts.push(new THREE.Vector2(0, -T/2));
@@ -76,10 +72,8 @@
 
         const geo = new THREE.LatheGeometry(pts, 32);
         geo.rotateX(Math.PI / 2);
-
-        const coin = new THREE.Mesh(geo, goldMat);
         const coinGroup = new THREE.Group();
-        coinGroup.add(coin);
+        coinGroup.add(new THREE.Mesh(geo, goldMat));
 
         const rim = new THREE.Mesh(
           new THREE.TorusGeometry(R*0.95, 0.02, 12, 48),
@@ -91,11 +85,10 @@
         coinGroup.position.set(0, 0.2, 0.4);
         coinGroup.scale.set(0.8, 0.8, 0.8);
 
-        // 4. Attach to anchor
         const anchor = mindarThree.addAnchor(0);
         anchor.group.add(coinGroup);
 
-        // 5. Score & Collision Logic
+        // Score & Collision
         let score = 0, collected = false, animating = false, prog = 0;
         const val = document.getElementById('val');
         const hint = document.getElementById('hint');
