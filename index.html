@@ -22,26 +22,37 @@
   <div id="score">SCORE: <span id="val">0</span></div>
   <div id="hint">Marker pe point karo aur coin ke paas jao</div>
 
-  <!-- MindAR image tracking bundle (Three.js included) -->
-  <script src="https://cdn.jsdelivr.net/npm/mind-ar@1.2.5/dist/mindar-image-three.prod.js"></script>
+  <!-- ✅ Ye importmap MindAR + Three.js ko sahi se load karega -->
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+      "mindar-image-three": "https://cdn.jsdelivr.net/npm/mind-ar@1.2.5/dist/mindar-image-three.prod.js"
+    }
+  }
+  </script>
 
-  <script>
-    window.addEventListener('load', async () => {
+  <script type="module">
+    import * as THREE from 'three';
+    import { MindARThree } from 'mindar-image-three';
+
+    const start = async () => {
       try {
-        const mindarThree = new MINDAR.IMAGE.MindARThree({
+        // 1. Initialize MindAR
+        const mindarThree = new MindARThree({
           container: document.body,
           imageTargetSrc: 'https://cdn.jsdelivr.net/gh/hiukim/mind-ar-js@1.2.5/examples/image-tracking/assets/card-example/card.mind',
         });
 
         const { renderer, scene, camera } = mindarThree;
 
-        // Lights
+        // 2. Lighting
         scene.add(new THREE.AmbientLight(0xffffff, 0.8));
         const dl = new THREE.DirectionalLight(0xffffff, 1.2);
         dl.position.set(1, 2, 1);
         scene.add(dl);
 
-        // --- Procedural gold coin ---
+        // 3. Procedural Gold Coin
         const goldMat = new THREE.MeshStandardMaterial({
           color: 0xffaa00, metalness: 0.9, roughness: 0.25,
         });
@@ -70,7 +81,6 @@
         const coinGroup = new THREE.Group();
         coinGroup.add(coin);
 
-        // Rim
         const rim = new THREE.Mesh(
           new THREE.TorusGeometry(R*0.95, 0.02, 12, 48),
           new THREE.MeshStandardMaterial({ color: 0xffcc44, metalness: 1, roughness: 0.2 })
@@ -81,11 +91,11 @@
         coinGroup.position.set(0, 0.2, 0.4);
         coinGroup.scale.set(0.8, 0.8, 0.8);
 
-        // Attach to anchor
+        // 4. Attach to anchor
         const anchor = mindarThree.addAnchor(0);
         anchor.group.add(coinGroup);
 
-        // Score
+        // 5. Score & Collision Logic
         let score = 0, collected = false, animating = false, prog = 0;
         const val = document.getElementById('val');
         const hint = document.getElementById('hint');
@@ -131,9 +141,11 @@
         await mindarThree.start();
       } catch (e) {
         console.error(e);
-        alert("Error: " + e.message + "\n\nLocal server pe chalao (http://localhost:8000), file:// pe nahi.");
+        alert("Error: " + e.message);
       }
-    });
+    };
+
+    start();
   </script>
 </body>
 </html>
